@@ -12,6 +12,8 @@
     "start": "tsx scripts/ensure-db.ts && next start",
     "lint": "eslint",
     "test": "prisma db seed && vitest run",
+    "test:render": "vitest run tests/render",
+    "render:validate-samples": "cd render && npm run validate -- samples/mothers-sacrifice.json && npm run validate -- samples/one-more-step-achievement.json",
     "test:e2e": "playwright test",
     "db:push": "prisma db push",
     "db:seed": "prisma db seed"

@@ -308,8 +308,34 @@ Scopes are enforced per route (`requireAgentScope` / `authorize`).
 
 - **Base:** `/api/nodes/v1/...`
 - **Auth:** `Authorization: Bearer vk_node_<token>` (printed once at seed)
-- **Typical loop:** `heartbeat` → `jobs/next` → `jobs/:id/progress` → `jobs/:id/upload-url` → write bytes to storage key → `jobs/:id/complete` (or `fail`)
+- **Typical loop:** `heartbeat` → `jobs/next` → `jobs/:id/progress` → `jobs/:id/upload` (multipart `video` + `cover`) → `jobs/:id/complete` (or `fail`)
 - **Human-only:** Approvals and publishing remain on the dashboard UI
+
+### Windows laptop render node (RTX 4050)
+
+Repo path on Tanvir's machine: `E:\video editing dashboard` (quote paths everywhere).
+
+```powershell
+cd "E:\video editing dashboard\render"
+npm install
+npx remotion browser ensure
+$env:DASHBOARD_URL = "https://video-ops-dashboard.apps.grok.bot"   # or local APP_URL
+$env:NODE_TOKEN = "vk_node_..."                                     # from seed / Settings
+$env:STORY_VIDEO_OUTPUT_ROOT = "D:\StoryVideos"                       # optional local copy
+
+# One-shot cycle (heartbeat + claim + render + upload):
+powershell -ExecutionPolicy Bypass -File ".\powershell\render.ps1" -RepoRoot "E:\video editing dashboard"
+
+# Task Scheduler: logon + daily 21:00, start when available (run if missed):
+powershell -ExecutionPolicy Bypass -File ".\powershell\register-scheduled-task.ps1" -RepoRoot "E:\video editing dashboard"
+
+# Remove task:
+powershell -ExecutionPolicy Bypass -File ".\powershell\unregister-scheduled-task.ps1"
+```
+
+**Render workspace:** Remotion composition `StoryVideo` reads the scene-spec JSON (`schemas/scene-spec.schema.json`). CLI: `npm run render -- --spec path\to\scene.json --out out`. Samples: `render/samples/`.
+
+**GitHub Actions fallback:** `.github/workflows/backup-render.yml` (dispatch with `jobId`, `videoCode`, `specVersion`, `specPath`). Requires repo secrets `DASHBOARD_URL`, `NODE_TOKEN`, `ACTIONS_CALLBACK_SECRET`.
 
 ---
 

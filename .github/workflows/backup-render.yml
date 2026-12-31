@@ -1,0 +1,60 @@
+name: backup-render
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobId:
+        description: Dashboard render job id
+        required: true
+      videoCode:
+        description: Video code
+        required: true
+      specVersion:
+        description: Spec version number
+        required: true
+      specPath:
+        description: Path to scene spec JSON in repo
+        required: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: render/package-lock.json
+
+      - name: Install Chromium deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install render workspace
+        working-directory: render
+        run: |
+          npm ci || npm install
+          npx remotion browser ensure
+
+      - name: Render + mix
+        working-directory: render
+        run: |
+          npx tsx scripts/render-pipeline.ts --spec "../${{ inputs.specPath }}" --out ./out/actions-${{ inputs.jobId }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-${{ inputs.videoCode }}-v${{ inputs.specVersion }}
+          path: render/out/actions-${{ inputs.jobId }}/*.mp4
+
+      - name: Report to dashboard
+        env:
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+          NODE_TOKEN: ${{ secrets.NODE_TOKEN }}
+          ACTIONS_CALLBACK_SECRET: ${{ secrets.ACTIONS_CALLBACK_SECRET }}
+          JOB_ID: ${{ inputs.jobId }}
+        run: bash render/scripts/actions-report.sh "render/out/actions-${{ inputs.jobId }}" "${JOB_ID}"

@@ -1,0 +1,156 @@
+{
+  "schemaVersion": "1.0",
+  "videoId": "SAMPLE-OMS-001",
+  "page": "one-more-step",
+  "version": 1,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "durationSec": 34,
+  "background": "#000000",
+  "language": "en",
+  "shots": [
+    {
+      "id": "s1",
+      "startSec": 0,
+      "endSec": 3,
+      "beat": "hook",
+      "actors": [{ "asset": "stickman-default", "x": 0.5, "y": 0.78, "motion": "look-up" }],
+      "props": [{ "asset": "star", "x": 0.5, "y": 0.28, "scale": 1.3 }],
+      "spotlightText": { "text": "One more step", "lang": "en", "durationSec": 2.2 },
+      "sfx": [{ "asset": "soft-tone", "atSec": 0.2 }]
+    },
+    {
+      "id": "s2",
+      "startSec": 3,
+      "endSec": 7,
+      "beat": "setup",
+      "actors": [
+        {
+          "asset": "stickman-default",
+          "x": 0.5,
+          "y": 0.78,
+          "motion": "walk-right",
+          "to": { "x": 0.62, "y": 0.72 }
+        }
+      ],
+      "props": [{ "asset": "tree", "x": 0.75, "y": 0.55, "scale": 1.1 }],
+      "spotlightText": { "text": "The climb begins", "lang": "en", "durationSec": 2.5 },
+      "sfx": [{ "asset": "footstep-soft", "atSec": 3.6 }]
+    },
+    {
+      "id": "s3",
+      "startSec": 7,
+      "endSec": 11,
+      "beat": "struggle",
+      "actors": [
+        {
+          "asset": "stickman-default",
+          "x": 0.62,
+          "y": 0.72,
+          "motion": "run-right",
+          "to": { "x": 0.7, "y": 0.62 }
+        }
+      ],
+      "sfx": [{ "asset": "whoosh", "atSec": 8 }]
+    },
+    {
+      "id": "s4",
+      "startSec": 11,
+      "endSec": 15,
+      "beat": "struggle",
+      "actors": [{ "asset": "stickman-default", "x": 0.68, "y": 0.65, "motion": "fall" }],
+      "spotlightText": { "text": "You slip again", "lang": "en", "durationSec": 2.4 },
+      "sfx": [{ "asset": "heartbeat", "atSec": 11.3 }],
+      "transitionIn": "crossfade"
+    },
+    {
+      "id": "s5",
+      "startSec": 15,
+      "endSec": 19,
+      "beat": "struggle",
+      "actors": [
+        {
+          "asset": "stickman-default",
+          "x": 0.68,
+          "y": 0.7,
+          "motion": "stand-up",
+          "to": { "x": 0.65, "y": 0.64 }
+        }
+      ],
+      "spotlightText": { "text": "Still breathing", "lang": "en", "durationSec": 2.5 },
+      "sfx": [{ "asset": "chime", "atSec": 15.5 }]
+    },
+    {
+      "id": "s6",
+      "startSec": 19,
+      "endSec": 23,
+      "beat": "turn",
+      "actors": [
+        {
+          "asset": "stickman-default",
+          "x": 0.58,
+          "y": 0.58,
+          "motion": "reach-up",
+          "to": { "x": 0.52, "y": 0.48 }
+        }
+      ],
+      "props": [{ "asset": "star", "x": 0.5, "y": 0.22, "scale": 1.5 }],
+      "sfx": [{ "asset": "warm-pad", "atSec": 19.2 }]
+    },
+    {
+      "id": "s7",
+      "startSec": 23,
+      "endSec": 27,
+      "beat": "turn",
+      "actors": [
+        {
+          "asset": "stickman-default",
+          "x": 0.52,
+          "y": 0.48,
+          "motion": "jump",
+          "to": { "x": 0.5, "y": 0.4 }
+        }
+      ],
+      "spotlightText": { "text": "Almost there", "lang": "en", "durationSec": 2.6 },
+      "sfx": [{ "asset": "whoosh", "atSec": 23.8 }]
+    },
+    {
+      "id": "s8",
+      "startSec": 27,
+      "endSec": 30,
+      "beat": "resolution",
+      "actors": [{ "asset": "stickman-default", "x": 0.5, "y": 0.38, "motion": "wave" }],
+      "props": [{ "asset": "star", "x": 0.5, "y": 0.18, "scale": 1.8, "accentColor": "#FFE3A3" }],
+      "spotlightText": { "text": "You made it", "lang": "en", "durationSec": 2.2 },
+      "sfx": [{ "asset": "chime", "atSec": 27.3 }]
+    },
+    {
+      "id": "s9",
+      "startSec": 30,
+      "endSec": 31.97,
+      "beat": "resolution",
+      "actors": [{ "asset": "stickman-default", "x": 0.5, "y": 0.78, "motion": "look-up" }],
+      "props": [{ "asset": "star", "x": 0.5, "y": 0.28, "scale": 1.3 }],
+      "transitionIn": "crossfade"
+    },
+    {
+      "id": "s10",
+      "startSec": 31.97,
+      "endSec": 34,
+      "beat": "loop-ending",
+      "actors": [{ "asset": "stickman-default", "x": 0.5, "y": 0.78, "motion": "look-up" }],
+      "props": [{ "asset": "star", "x": 0.5, "y": 0.28, "scale": 1.3 }],
+      "spotlightText": { "text": "Again tomorrow", "lang": "en", "durationSec": 1.6 },
+      "sfx": [{ "asset": "soft-tone", "atSec": 32 }]
+    }
+  ],
+  "audio": {
+    "targetLufs": -14,
+    "truePeakDb": -1.5,
+    "musicBed": { "asset": "warm-pad", "gainDb": -8, "fadeInSec": 0.5, "fadeOutSec": 1 },
+    "loopCrossfadeMs": 30
+  },
+  "cover": { "atSec": 27.5, "text": "One more step" },
+  "notes": "Sample: perseverance and achievement loop."
+}
