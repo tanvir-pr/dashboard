@@ -13,6 +13,7 @@ const protectedPrefixes = [
   "/production",
   "/review",
   "/publishing",
+  "/posts",
   "/posted",
   "/analytics",
   "/assets",

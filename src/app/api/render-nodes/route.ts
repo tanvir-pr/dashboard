@@ -20,7 +20,10 @@ export async function GET() {
         else if (ageH > 2) health = NodeHealth.STALE;
         else health = NodeHealth.ONLINE;
       }
-      return { ...n, health };
+      const { tokenHash: _th, tokenPrefix: _tp, ...safe } = n;
+      void _th;
+      void _tp;
+      return { ...safe, health };
     });
     return json({ items: enriched });
   });
