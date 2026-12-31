@@ -1,7 +1,15 @@
-import { getObjectBuffer, verifySignedUrl } from "@/lib/storage";
+import { getObjectBuffer, resolveStorageKey, verifySignedUrl } from "@/lib/storage";
 export async function GET(req: Request, { params }: { params: Promise<{ key: string[] }> }) {
   const { key: parts } = await params;
-  const key = decodeURIComponent(parts.join("/"));
+  let key: string;
+  try {
+    key = resolveStorageKey(decodeURIComponent(parts.join("/")));
+  } catch {
+    return new Response(JSON.stringify({ error: { code: "BAD_REQUEST", message: "Invalid key" } }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   const url = new URL(req.url);
   const exp = url.searchParams.get("exp") ?? "";
   const sig = url.searchParams.get("sig") ?? "";
