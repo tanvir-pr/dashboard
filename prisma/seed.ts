@@ -26,6 +26,7 @@ import { generateCadenceSlots } from "../src/lib/cadence";
 import bcrypt from "bcryptjs";
 import { execSync } from "child_process";
 import { readFileSync, mkdirSync } from "fs";
+import os from "os";
 import path from "path";
 
 const OWNER_EMAIL = (process.env.OWNER_EMAIL ?? "owner@example.test").toLowerCase();
@@ -186,9 +187,9 @@ async function main() {
         },
       });
 
-      const mp4Path = "/tmp/seed-test.mp4";
+      const mp4Path = path.join(os.tmpdir(), "seed-test.mp4");
       execSync(
-        `ffmpeg -y -f lavfi -i color=c=black:s=1080x1920:d=5 -r 30 -c:v libx264 -pix_fmt yuv420p -an ${mp4Path}`,
+        `ffmpeg -y -f lavfi -i color=c=black:s=1080x1920:d=5 -r 30 -c:v libx264 -pix_fmt yuv420p -an "${mp4Path}"`,
         { stdio: "ignore" },
       );
       const mp4 = readFileSync(mp4Path);

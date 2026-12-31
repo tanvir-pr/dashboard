@@ -20,5 +20,5 @@ async function runBootstrap(): Promise<void> {
     env: process.env,
   });
   const seedScript = path.join(process.cwd(), "prisma/seed-minimal.ts");
-  execSync(`npx tsx ${seedScript}`, { stdio: "inherit", env: process.env });
+  execSync(`npx tsx "${seedScript}"`, { stdio: "inherit", env: process.env });
 }
