@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { getIdentity } from "../../cursor/identity";
-import { ensureUserFromCursorIdentity, isCursorHosted } from "./cursor-user";
+import { ensureUserFromCursorIdentity, isCursorHostedRuntime } from "./cursor-user";
 import type { User } from "@prisma/client";
 
 export async function userFromCursorIdentityRequest(req: NextRequest | Headers): Promise<User | null> {
@@ -16,7 +16,7 @@ export async function userFromCursorIdentityRequest(req: NextRequest | Headers):
 }
 
 export async function userFromCursorIdentityHeaders(): Promise<User | null> {
-  if (!isCursorHosted()) return null;
+  if (!(await isCursorHostedRuntime())) return null;
   const h = await headers();
   return userFromCursorIdentityRequest(h);
 }

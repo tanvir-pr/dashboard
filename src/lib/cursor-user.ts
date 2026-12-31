@@ -1,5 +1,7 @@
 import { Role, UserStatus, type User } from "@prisma/client";
+import { headers } from "next/headers";
 import { prisma } from "./db";
+import { isHostedHostname } from "./hosted";
 
 type PersonIdentity = {
   kind: "person";
@@ -10,6 +12,16 @@ type PersonIdentity = {
 
 export function isCursorHosted(): boolean {
   return Boolean(process.env.CURSOR_APP_ID);
+}
+
+export async function isCursorHostedRuntime(): Promise<boolean> {
+  if (process.env.CURSOR_APP_ID) return true;
+  try {
+    const h = await headers();
+    return isHostedHostname(h.get("host") ?? "");
+  } catch {
+    return false;
+  }
 }
 
 /** Map Grok Bot signed-in viewer to a dashboard User (auto Owner on first provision). */

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { routing } from "./i18n/routing";
-import { getIdentity } from "../cursor/identity";
+import { hasCursorIdentityHeader, isHostedRequest } from "./lib/hosted";
 
 const intl = createMiddleware(routing);
 
@@ -36,16 +36,23 @@ export async function middleware(req: NextRequest) {
   const locale = routing.locales.find((l) => path.startsWith(`/${l}/`)) ?? routing.defaultLocale;
   const sub = path.replace(`/${locale}`, "") || "/";
   const isProtected = protectedPrefixes.some((p) => sub.startsWith(p));
+  const hosted = isHostedRequest(req);
+
   if (isProtected) {
-    const token = await getToken({ req, secret: process.env.AUTH_SECRET });
+    let token = null;
+    try {
+      token = await getToken({ req, secret: process.env.AUTH_SECRET });
+    } catch {
+      token = null;
+    }
     if (!token) {
-      const identity = await getIdentity(req);
-      const hasCursorPerson =
-        Boolean(process.env.CURSOR_APP_ID) &&
-        identity.verified &&
-        identity.kind === "person" &&
-        Boolean(identity.email);
-      if (!hasCursorPerson) {
+      if (hosted) {
+        if (!hasCursorIdentityHeader(req)) {
+          const deny = new URL(`/${locale}/access-required`, req.url);
+          deny.searchParams.set("reason", "missing_header");
+          return NextResponse.redirect(deny);
+        }
+      } else {
         const login = new URL(`/${locale}/login`, req.url);
         login.searchParams.set("callbackUrl", path);
         return NextResponse.redirect(login);
@@ -53,12 +60,13 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  if (sub.startsWith("/login") && process.env.CURSOR_APP_ID) {
-    const identity = await getIdentity(req);
-    if (identity.verified && identity.kind === "person" && identity.email) {
+  if (sub.startsWith("/login") && hosted) {
+    if (hasCursorIdentityHeader(req)) {
       return NextResponse.redirect(new URL(`/${locale}/overview`, req.url));
     }
+    return NextResponse.redirect(new URL(`/${locale}/access-required?reason=missing_header`, req.url));
   }
+
   return res;
 }
 
