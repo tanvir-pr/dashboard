@@ -5,7 +5,10 @@ import { getIdentity } from "../../cursor/identity";
 import { ensureDatabase } from "./ensure-database";
 import type { Actor } from "./authorize";
 import { actorFromUserId } from "./authorize";
+import { prisma } from "./db";
+import { Role } from "@prisma/client";
 import { ensureUserFromCursorIdentity } from "./cursor-user";
+import { isVerifiedPerson, productionIdentityDenialReason } from "./cursor-identity-guard";
 import { isHostedHostname } from "./hosted";
 
 export type HostedGateResult =
@@ -43,21 +46,33 @@ export async function hostedAccessGate(): Promise<HostedGateResult> {
 
   try {
     const identity = await getIdentity(h);
-    if (!identity.verified || identity.kind !== "person") {
+    if (!isVerifiedPerson(identity)) {
       return { status: "deny", reason: identity.verified ? "invalid_identity" : identity.reason };
+    }
+    const previewDeny = productionIdentityDenialReason(h.get("host") ?? "", identity);
+    if (previewDeny) {
+      return { status: "deny", reason: previewDeny };
     }
     if (!identity.email?.trim()) {
       return { status: "deny", reason: "email_missing" };
     }
 
-    const user = await ensureUserFromCursorIdentity({
-      kind: "person",
-      email: identity.email,
-      name: identity.name,
-      sub: identity.sub,
-    });
+    const user = await ensureUserFromCursorIdentity(
+      {
+        kind: "person",
+        email: identity.email,
+        name: identity.name,
+        sub: identity.sub,
+      },
+      { hosted: true },
+    );
     if (!user) {
-      return { status: "deny", reason: "user_provision_failed" };
+      const ownerCount = await prisma.user.count({ where: { role: Role.OWNER } });
+      const reason =
+        ownerCount === 0 && !process.env.BOOTSTRAP_OWNER_EMAIL?.trim() && !process.env.OWNER_EMAIL?.trim()
+          ? "bootstrap_owner_email_not_set"
+          : "user_provision_failed";
+      return { status: "deny", reason };
     }
 
     const actor = await actorFromUserId(user.id);

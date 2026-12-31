@@ -27,7 +27,7 @@ export function LoginForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
       </label>
-      {process.env.NEXT_PUBLIC_ALLOW_DEV_CREDENTIALS === "true" && (
+      {process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_ALLOW_DEV_CREDENTIALS === "true" && (
         <label className="flex flex-col gap-1 text-sm">
           {t("password")}
           <input

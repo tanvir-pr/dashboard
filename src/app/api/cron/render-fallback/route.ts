@@ -2,8 +2,12 @@ import { RenderJobStatus, NodeHealth } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 export async function GET(req: Request) {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret) {
+    return new Response("Cron not configured", { status: 503 });
+  }
   const auth = req.headers.get("authorization");
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (auth !== `Bearer ${secret}`) {
     return new Response("Unauthorized", { status: 401 });
   }
   const thresholdHours = Number(process.env.FALLBACK_HEARTBEAT_HOURS ?? 12);

@@ -24,7 +24,7 @@ export const authOptions: NextAuthOptions = {
       server: process.env.EMAIL_SERVER,
       from: process.env.EMAIL_FROM,
     }),
-    ...(process.env.ALLOW_DEV_CREDENTIALS === "true"
+    ...(process.env.NODE_ENV !== "production" && process.env.ALLOW_DEV_CREDENTIALS === "true"
       ? [
           CredentialsProvider({
             id: "dev-credentials",

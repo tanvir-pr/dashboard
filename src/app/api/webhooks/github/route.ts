@@ -12,19 +12,18 @@ export async function POST(req: Request) {
   if (!verifyGithubSignature(payload, sig, secret)) {
     return new Response(JSON.stringify({ error: "Invalid signature" }), { status: 401 });
   }
-  if (delivery) {
-    const dup = await prisma.webhookDelivery.findUnique({ where: { deliveryId: delivery } });
-    if (dup) return new Response(JSON.stringify({ ok: true, deduped: true }), { status: 200 });
-    await prisma.webhookDelivery.create({
-      data: { provider: "github", deliveryId: delivery, event: "push", status: "processing" },
-    });
+  if (!delivery) {
+    return new Response(JSON.stringify({ error: "Missing delivery id" }), { status: 400 });
   }
+  const dup = await prisma.webhookDelivery.findUnique({ where: { deliveryId: delivery } });
+  if (dup) return new Response(JSON.stringify({ ok: true, deduped: true }), { status: 200 });
+  await prisma.webhookDelivery.create({
+    data: { provider: "github", deliveryId: delivery, event: "push", status: "processing" },
+  });
   await syncFromGithub({ reason: "webhook" });
-  if (delivery) {
-    await prisma.webhookDelivery.update({
-      where: { deliveryId: delivery },
-      data: { processedAt: new Date(), status: "ok" },
-    });
-  }
+  await prisma.webhookDelivery.update({
+    where: { deliveryId: delivery },
+    data: { processedAt: new Date(), status: "ok" },
+  });
   return new Response(JSON.stringify({ ok: true }), { status: 200 });
 }

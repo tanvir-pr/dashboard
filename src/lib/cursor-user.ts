@@ -1,5 +1,6 @@
 import { Role, UserStatus, type User } from "@prisma/client";
 import { headers } from "next/headers";
+import { roleForNewCursorUser } from "./bootstrap-owner";
 import { prisma } from "./db";
 import { isHostedHostname } from "./hosted";
 
@@ -24,10 +25,15 @@ export async function isCursorHostedRuntime(): Promise<boolean> {
   }
 }
 
-/** Map Grok Bot signed-in viewer to a dashboard User (auto Owner on first provision). */
-export async function ensureUserFromCursorIdentity(identity: PersonIdentity): Promise<User | null> {
+/** Map Grok Bot signed-in viewer to a dashboard User. */
+export async function ensureUserFromCursorIdentity(
+  identity: PersonIdentity,
+  options?: { hosted?: boolean },
+): Promise<User | null> {
   const email = identity.email?.trim().toLowerCase();
   if (!email) return null;
+
+  const hosted = options?.hosted ?? Boolean(process.env.CURSOR_APP_ID);
 
   const existing = await prisma.user.findUnique({ where: { email } });
   if (existing) {
@@ -44,13 +50,14 @@ export async function ensureUserFromCursorIdentity(identity: PersonIdentity): Pr
   }
 
   const ownerCount = await prisma.user.count({ where: { role: Role.OWNER } });
-  const role = ownerCount === 0 ? Role.OWNER : Role.VIEWER;
+  const roleChoice = roleForNewCursorUser(email, ownerCount, hosted);
+  if (roleChoice === "deny") return null;
 
   return prisma.user.create({
     data: {
       email,
       name: identity.name || email,
-      role,
+      role: roleChoice,
       status: UserStatus.ACTIVE,
       lastAuthAt: new Date(),
       lastLoginAt: new Date(),
