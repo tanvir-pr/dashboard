@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1.0",
+  "videoId": "SAMPLE-MW-001",
+  "page": "mothers-warmth",
+  "version": 1,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "durationSec": 36,
+  "background": "#000000",
+  "language": "en",
+  "shots": [
+    {
+      "id": "s1",
+      "startSec": 0,
+      "endSec": 3,
+      "beat": "hook",
+      "actors": [
+        { "asset": "mother", "x": 0.38, "y": 0.68, "motion": "give" },
+        { "asset": "child-small", "x": 0.58, "y": 0.72, "motion": "reach-out" }
+      ],
+      "props": [{ "asset": "plate", "x": 0.48, "y": 0.7, "accentColor": "#FFE3A3" }],
+      "spotlightText": { "text": "The bigger piece", "lang": "en", "durationSec": 2.4 },
+      "sfx": [{ "asset": "soft-tone", "atSec": 0.3 }]
+    },
+    {
+      "id": "s2",
+      "startSec": 3,
+      "endSec": 7,
+      "beat": "setup",
+      "actors": [
+        { "asset": "mother", "x": 0.35, "y": 0.68, "motion": "walk-right", "to": { "x": 0.75, "y": 0.68 } },
+        { "asset": "child-small", "x": 0.55, "y": 0.72, "motion": "idle" }
+      ],
+      "props": [{ "asset": "umbrella", "x": 0.42, "y": 0.55, "scale": 1.1 }],
+      "spotlightText": { "text": "She always leaves first", "lang": "en", "durationSec": 2.8 },
+      "sfx": [{ "asset": "footstep-soft", "atSec": 3.5 }],
+      "transitionIn": "crossfade"
+    },
+    {
+      "id": "s3",
+      "startSec": 7,
+      "endSec": 11,
+      "beat": "setup",
+      "actors": [{ "asset": "child-small", "x": 0.5, "y": 0.72, "motion": "sit" }],
+      "props": [{ "asset": "bench", "x": 0.5, "y": 0.78, "scale": 1.2 }],
+      "sfx": [{ "asset": "warm-pad", "atSec": 7.2 }]
+    },
+    {
+      "id": "s4",
+      "startSec": 11,
+      "endSec": 15,
+      "beat": "struggle",
+      "actors": [{ "asset": "child-small", "x": 0.52, "y": 0.72, "motion": "look-down" }],
+      "props": [
+        { "asset": "rain", "x": 0.5, "y": 0.35, "scale": 1.3 },
+        { "asset": "plate", "x": 0.52, "y": 0.76, "accentColor": "#FFE3A3" }
+      ],
+      "spotlightText": { "text": "Rain without her", "lang": "en", "durationSec": 2.6 },
+      "sfx": [{ "asset": "rain-ambience", "atSec": 11 }]
+    },
+    {
+      "id": "s5",
+      "startSec": 15,
+      "endSec": 19,
+      "beat": "struggle",
+      "actors": [
+        { "asset": "mother", "x": 0.25, "y": 0.68, "motion": "walk-right", "to": { "x": 0.85, "y": 0.68 } },
+        { "asset": "child-small", "x": 0.5, "y": 0.72, "motion": "wave" }
+      ],
+      "props": [{ "asset": "house", "x": 0.2, "y": 0.45, "scale": 0.9 }],
+      "sfx": [{ "asset": "heartbeat", "atSec": 15.4 }]
+    },
+    {
+      "id": "s6",
+      "startSec": 19,
+      "endSec": 23,
+      "beat": "turn",
+      "actors": [
+        { "asset": "mother", "x": 0.4, "y": 0.68, "motion": "bend" },
+        { "asset": "child-grown", "x": 0.62, "y": 0.66, "motion": "reach-out" }
+      ],
+      "spotlightText": { "text": "Years later understood", "lang": "en", "durationSec": 2.8 },
+      "sfx": [{ "asset": "chime", "atSec": 19.5 }]
+    },
+    {
+      "id": "s7",
+      "startSec": 23,
+      "endSec": 27,
+      "beat": "turn",
+      "actors": [
+        { "asset": "mother", "x": 0.42, "y": 0.68, "motion": "kneel" },
+        { "asset": "child-grown", "x": 0.58, "y": 0.66, "motion": "hug" }
+      ],
+      "props": [{ "asset": "heart", "x": 0.5, "y": 0.42, "scale": 0.9, "accentColor": "#FF6B6B" }],
+      "transitionIn": "crossfade"
+    },
+    {
+      "id": "s8",
+      "startSec": 27,
+      "endSec": 31,
+      "beat": "resolution",
+      "actors": [
+        { "asset": "mother", "x": 0.4, "y": 0.68, "motion": "hug" },
+        { "asset": "child-grown", "x": 0.58, "y": 0.66, "motion": "hug" }
+      ],
+      "spotlightText": { "text": "Quiet sacrifice", "lang": "en", "durationSec": 2.5 },
+      "sfx": [{ "asset": "warm-piano-bed", "atSec": 27.2 }]
+    },
+    {
+      "id": "s9",
+      "startSec": 31,
+      "endSec": 33.97,
+      "beat": "resolution",
+      "actors": [
+        { "asset": "mother", "x": 0.38, "y": 0.68, "motion": "give" },
+        { "asset": "child-small", "x": 0.58, "y": 0.72, "motion": "reach-out" }
+      ],
+      "props": [{ "asset": "plate", "x": 0.48, "y": 0.7, "accentColor": "#FFE3A3" }],
+      "sfx": [{ "asset": "soft-tone", "atSec": 31.3 }]
+    },
+    {
+      "id": "s10",
+      "startSec": 33.97,
+      "endSec": 36,
+      "beat": "loop-ending",
+      "actors": [
+        { "asset": "mother", "x": 0.38, "y": 0.68, "motion": "give" },
+        { "asset": "child-small", "x": 0.58, "y": 0.72, "motion": "reach-out" }
+      ],
+      "props": [{ "asset": "plate", "x": 0.48, "y": 0.7, "accentColor": "#FFE3A3" }],
+      "spotlightText": { "text": "Love shown small", "lang": "en", "durationSec": 1.8 },
+      "transitionIn": "crossfade"
+    }
+  ],
+  "audio": {
+    "targetLufs": -14,
+    "truePeakDb": -1.5,
+    "musicBed": { "asset": "warm-piano-bed", "gainDb": -6, "fadeInSec": 1, "fadeOutSec": 1.5 },
+    "loopCrossfadeMs": 30
+  },
+  "cover": { "atSec": 1.2, "text": "The bigger piece" },
+  "notes": "Sample: mother's quiet sacrifice understood later."
+}

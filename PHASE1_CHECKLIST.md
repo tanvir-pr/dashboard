@@ -9,7 +9,7 @@
 | Beat sheets versioned | Pass | `BeatSheetEditor` + `POST /api/videos/[code]/beat-sheets` |
 | Spec editor + validation | Pass | CodeMirror `SpecEditor`, Ajv validate/save, storyboard preview |
 | Render lifecycle queue→hash→review | Pass | Queue/retry/cancel APIs, production UI, node claim/complete |
-| Heartbeat + fallback | Partial | Heartbeat + `POST /api/cron/render-fallback` stub; wire production cron in deploy |
+| Heartbeat + fallback | Partial | Heartbeat + laptop render pipeline in `render/`; `backup-render.yml` + `actions-result` webhook; cron dispatch still operator-wired |
 | Review player + SHA-256 + comments | Pass | Review player, hash display, `ReviewComments` with timecode |
 | Approval hash + invalidation | Pass | Server services + Vitest tests 1–8, 12 |
 | Packaging limits | Pass | `packaging-limits.ts` + per-platform `PackagingEditor` on review |
@@ -25,7 +25,7 @@
 **Still Phase 2 / deploy wiring (not blocking Phase 1 MVP):**
 
 - Security test **9** (scheduled native publish when approval invalidated) — no native platform APIs in Phase 1.
-- Node **signed upload** to object storage (upload-url returns keys; laptop writes via complete path).
+- Node **signed PUT** to R2/Supabase (Phase 1 uses `POST /api/nodes/v1/jobs/{id}/upload` multipart to dashboard storage).
 - Team invite/create UI (read-only team list in Phase 1).
 - Manual metrics entry UI (API-only).
 - Review checklist JSON editor (model exists; UI not built).

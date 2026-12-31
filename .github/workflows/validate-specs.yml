@@ -1,0 +1,27 @@
+name: validate-specs
+
+on:
+  push:
+    paths:
+      - "render/samples/**"
+      - "specs/**"
+      - "schemas/scene-spec.schema.json"
+  pull_request:
+    paths:
+      - "render/samples/**"
+      - "specs/**"
+      - "schemas/scene-spec.schema.json"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - working-directory: render
+        run: |
+          npm install
+          npm run validate -- samples/mothers-sacrifice.json
+          npm run validate -- samples/one-more-step-achievement.json

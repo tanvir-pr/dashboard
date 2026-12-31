@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0",
+  "videoId": "SMOKE-MW-001",
+  "page": "mothers-warmth",
+  "version": 1,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "durationSec": 3,
+  "background": "#000000",
+  "language": "en",
+  "shots": [
+    {
+      "id": "s1",
+      "startSec": 0,
+      "endSec": 3,
+      "beat": "loop-ending",
+      "actors": [
+        { "asset": "mother", "x": 0.38, "y": 0.68, "motion": "give" },
+        { "asset": "child-small", "x": 0.58, "y": 0.72, "motion": "reach-out" }
+      ],
+      "props": [{ "asset": "plate", "x": 0.48, "y": 0.7, "accentColor": "#FFE3A3" }],
+      "spotlightText": { "text": "Smoke test", "lang": "en", "durationSec": 2 },
+      "sfx": [{ "asset": "soft-tone", "atSec": 0.2 }]
+    }
+  ],
+  "audio": { "targetLufs": -14, "truePeakDb": -1.5, "loopCrossfadeMs": 30 },
+  "cover": { "atSec": 1 }
+}
