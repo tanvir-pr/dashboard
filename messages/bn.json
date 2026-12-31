@@ -1,0 +1,29 @@
+{
+  "app": {
+    "title": "ভিডিও অপারেশনস ড্যাশবোর্ড",
+    "nav": {
+      "overview": "সারাংশ",
+      "calendar": "ক্যালেন্ডার",
+      "ideas": "আইডিয়া",
+      "production": "উৎপাদন",
+      "review": "রিভিউ",
+      "publishing": "প্রকাশ",
+      "posted": "পোস্ট করা",
+      "analytics": "অ্যানালিটিক্স",
+      "assets": "অ্যাসেট",
+      "sounds": "শব্দ",
+      "pages": "পেজ",
+      "connections": "সংযোগ",
+      "team": "টিম",
+      "audit": "অডিট লগ",
+      "settings": "সেটিংস"
+    },
+    "statsUnavailable": "পাওয়া যায়নি",
+    "noDataSynced": "এখনও কোনো ডেটা সিঙ্ক হয়নি",
+    "login": "সাইন ইন",
+    "email": "ইমেইল",
+    "password": "পাসওয়ার্ড",
+    "notInvited": "এই ইমেইল আমন্ত্রিত নয়। মালিকের কাছে আমন্ত্রণ চান।",
+    "language": "ভাষা"
+  }
+}

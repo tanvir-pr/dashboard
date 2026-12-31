@@ -1,0 +1,995 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  OWNER
+  ADMIN
+  EDITOR
+  REVIEWER
+  VIEWER
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+enum Locale {
+  en
+  bn
+}
+
+enum Platform {
+  YOUTUBE_SHORTS
+  FACEBOOK_REELS
+  INSTAGRAM_REELS
+  TIKTOK
+}
+
+enum PageStatus {
+  ACTIVE
+  PAUSED
+  ARCHIVED
+}
+
+enum CadenceMode {
+  EVERY_N_DAYS
+  TIMES_PER_WEEK
+  CUSTOM
+}
+
+enum HandleCheck {
+  UNKNOWN
+  AVAILABLE
+  TAKEN
+}
+
+enum IdeaStatus {
+  NEW
+  SHORTLISTED
+  ASSIGNED
+  IN_PRODUCTION
+  REJECTED
+  ARCHIVED
+}
+
+enum VideoStatus {
+  PLANNED
+  IDEA
+  SCRIPT
+  SPEC_READY
+  RENDER_QUEUED
+  RENDERING
+  RENDER_FAILED
+  RENDERED
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PACKAGED
+  PUBLISH_CONFIRMED
+  SCHEDULED
+  PUBLISHING
+  PARTIALLY_POSTED
+  POSTED
+  PUBLISH_FAILED
+  REJECTED
+  ON_HOLD
+  ARCHIVED
+}
+
+enum ActorType {
+  USER
+  AGENT
+  NODE
+  SYSTEM
+}
+
+enum SpecSource {
+  DASHBOARD
+  REPO
+  AGENT_API
+  UPLOAD
+}
+
+enum RenderJobStatus {
+  QUEUED
+  CLAIMED
+  RENDERING
+  MIXING
+  UPLOADING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  TIMED_OUT
+}
+
+enum NodeKind {
+  LAPTOP
+  GITHUB_ACTIONS
+  MANUAL_UPLOAD
+}
+
+enum NodeHealth {
+  ONLINE
+  STALE
+  OFFLINE
+  DISABLED
+}
+
+enum QcStatus {
+  PENDING
+  PASSED
+  WARNINGS
+  FAILED
+}
+
+enum ReviewDecision {
+  APPROVED
+  CHANGES_REQUESTED
+  REJECTED
+  REVOKED
+}
+
+enum PackagingStatus {
+  DRAFT
+  READY
+}
+
+enum PublishMethod {
+  API
+  MANUAL
+}
+
+enum PostStatus {
+  NOT_PLANNED
+  READY
+  CONFIRMED
+  SCHEDULED
+  MANUAL_PENDING
+  UPLOADING
+  PROCESSING
+  PUBLISHED
+  FAILED
+  CANCELLED
+  IMPORTED_NATIVE
+  REMOVED_ON_PLATFORM
+}
+
+enum PostSource {
+  DASHBOARD_API
+  MANUAL_MARKED
+  NATIVE_IMPORT
+}
+
+enum MetricSource {
+  YOUTUBE_DATA_API
+  YOUTUBE_ANALYTICS_API
+  FACEBOOK_INSIGHTS
+  INSTAGRAM_INSIGHTS
+  MANUAL
+}
+
+enum AssetType {
+  CHARACTER
+  PROP
+  BACKGROUND
+  FONT
+  COVER
+  OTHER
+}
+
+enum SoundType {
+  TONE
+  SFX
+  AMBIENCE
+}
+
+enum LicenseType {
+  ORIGINAL
+  CC0
+  YOUTUBE_AUDIO_LIBRARY
+  PIXABAY
+  FREESOUND_CC0
+  OTHER_ROYALTY_FREE
+  UNKNOWN
+}
+
+enum ConnectionProvider {
+  GITHUB
+  GOOGLE_YOUTUBE
+  META
+  TELEGRAM
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  EXPIRING
+  EXPIRED
+  ERROR
+  DISCONNECTED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  TELEGRAM
+}
+
+// ---------- Users, auth, keys ----------
+
+model User {
+  id              String     @id @default(cuid())
+  email           String     @unique
+  emailVerified   DateTime?
+  name            String?
+  image           String?
+  role            Role       @default(VIEWER)
+  status          UserStatus @default(INVITED)
+  canApprove      Boolean    @default(false) // only meaningful for ADMIN; OWNER always can
+  canPublish      Boolean    @default(false)
+  locale          Locale     @default(en)
+  timezone        String     @default("Europe/Budapest")
+  theme           String     @default("dark")
+  lastLoginAt     DateTime?
+  lastAuthAt      DateTime?  // last full authentication, for re-auth checks
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  pageAccess      PageMember[]
+  invitesSent     Invite[]     @relation("InvitedBy")
+  comments        Comment[]
+  notifications   Notification[]
+  prefs           NotificationPreference[]
+  accounts        Account[]
+  sessions        Session[]
+
+  @@index([role])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Invite {
+  id          String   @id @default(cuid())
+  email       String
+  role        Role
+  pageIds     String[]
+  tokenHash   String   @unique
+  invitedById String
+  invitedBy   User     @relation("InvitedBy", fields: [invitedById], references: [id])
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([email])
+}
+
+model ApiKey {
+  id           String    @id @default(cuid())
+  name         String
+  agentLabel   String    // e.g. "Love Story"
+  prefix       String    @unique // first 8 chars, for display and lookup
+  keyHash      String    // SHA-256 of secret; secret never stored
+  scopes       String[]  // e.g. ["ideas:read","ideas:write","specs:write","packaging:write","status:write","renders:request","assets:write","analytics:read"]
+  pageIds      String[]  // empty = all pages
+  createdById  String
+  lastUsedAt   DateTime?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model RenderNode {
+  id              String     @id @default(cuid())
+  name            String     @unique
+  kind            NodeKind
+  tokenPrefix     String?    @unique
+  tokenHash       String?
+  health          NodeHealth @default(OFFLINE)
+  lastHeartbeatAt DateTime?
+  agentVersion    String?
+  osInfo          String?
+  freeDiskMb      Int?
+  currentJobId    String?
+  lastError       String?
+  disabledAt      DateTime?
+  createdAt       DateTime   @default(now())
+
+  jobs            RenderJob[]
+  heartbeats      Heartbeat[]
+  renders         Render[]
+}
+
+model Heartbeat {
+  id         String     @id @default(cuid())
+  nodeId     String
+  node       RenderNode @relation(fields: [nodeId], references: [id])
+  receivedAt DateTime   @default(now())
+  payload    Json
+
+  @@index([nodeId, receivedAt])
+}
+
+// ---------- Pages and accounts ----------
+
+model Page {
+  id                 String      @id @default(cuid())
+  slug               String      @unique
+  name               String
+  nameBn             String?
+  niche              String
+  emotion            String?
+  audience           String?
+  styleNotes         String?
+  accentColor        String?
+  status             PageStatus  @default(ACTIVE)
+  cadenceMode        CadenceMode @default(EVERY_N_DAYS)
+  cadenceIntervalDays Int?       @default(10)
+  cadencePerWeek     Int?
+  cadenceWeekdays    Int[]       // 0=Sunday..6=Saturday
+  cadenceAnchorDate  DateTime?
+  defaultPublishTime String      @default("19:00") // local time HH:mm
+  timezone           String      @default("Europe/Budapest")
+  defaultLanguage    Locale      @default(bn)
+  platforms          Platform[]
+  assignedAgent      String?
+  leadStoryboardDays Int         @default(5)
+  leadRenderDays     Int         @default(3)
+  leadReviewDays     Int         @default(2)
+  defaultHashtags    Json?       // { "YOUTUBE_SHORTS": ["#Shorts"], ... }
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  archivedAt         DateTime?
+
+  accounts           PlatformAccount[]
+  members            PageMember[]
+  ideas              Idea[]
+  videos             Video[]
+  slots              CalendarSlot[]
+
+  @@index([status])
+}
+
+model PageMember {
+  pageId String
+  userId String
+  page   Page   @relation(fields: [pageId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@id([pageId, userId])
+}
+
+model PlatformAccount {
+  id             String          @id @default(cuid())
+  pageId         String
+  page           Page            @relation(fields: [pageId], references: [id])
+  platform       Platform
+  handle         String?
+  profileUrl     String?
+  externalId     String?         // YT channel id / FB page id / IG user id
+  displayName    String?
+  handleCheck    HandleCheck     @default(UNKNOWN)
+  connectionId   String?
+  connection     Connection?     @relation(fields: [connectionId], references: [id])
+  tokenId        String?         // PlatformToken used for this account (e.g. Page token)
+  apiEnabled     Boolean         @default(false)
+  lastSyncAt     DateTime?
+  createdAt      DateTime        @default(now())
+
+  posts          PlatformPost[]
+
+  @@unique([pageId, platform])
+  @@index([platform, externalId])
+}
+
+// ---------- Ideas, calendar, videos ----------
+
+model Idea {
+  id            String     @id @default(cuid())
+  pageId        String?
+  page          Page?      @relation(fields: [pageId], references: [id])
+  title         String
+  titleBn       String?
+  summary       String
+  twist         String?
+  emotion       String?
+  tags          String[]
+  status        IdeaStatus @default(NEW)
+  rejectReason  String?
+  source        String?    // "Love Story", "Tanvir", ...
+  createdByType ActorType
+  createdById   String?
+  duplicateOfId String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  videos        Video[]
+
+  @@index([pageId, status])
+}
+
+model CalendarSlot {
+  id          String   @id @default(cuid())
+  pageId      String
+  page        Page     @relation(fields: [pageId], references: [id])
+  plannedAt   DateTime
+  videoId     String?  @unique
+  video       Video?   @relation(fields: [videoId], references: [id])
+  note        String?
+  generatedBy String   @default("manual") // manual | cadence
+  createdAt   DateTime @default(now())
+
+  @@index([pageId, plannedAt])
+  @@index([plannedAt])
+}
+
+model Video {
+  id                 String       @id @default(cuid())
+  code               String       @unique // e.g. MW-2027-003
+  pageId             String
+  page               Page         @relation(fields: [pageId], references: [id])
+  ideaId             String?
+  idea               Idea?        @relation(fields: [ideaId], references: [id])
+  title              String
+  titleBn            String?
+  language           Locale       @default(bn) // language of on-screen text
+  variantOfId        String?      // link en variant to bn original
+  variantOf          Video?       @relation("Variants", fields: [variantOfId], references: [id])
+  variants           Video[]      @relation("Variants")
+  status             VideoStatus  @default(PLANNED)
+  statusBeforeHold   VideoStatus?
+  plannedPublishAt   DateTime?
+  assigneeId         String?
+  currentSpecId      String?
+  candidateRenderId  String?
+  currentApprovalId  String?
+  repoPath           String?      // specs/<page>/<video-id>/
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  archivedAt         DateTime?
+
+  slot               CalendarSlot?
+  beatSheets         BeatSheet[]
+  specs              SceneSpec[]
+  renderJobs         RenderJob[]
+  renders            Render[]
+  approvals          Approval[]
+  packages           Package[]
+  posts              PlatformPost[]
+  comments           Comment[]
+  statusHistory      StatusChange[]
+
+  @@index([pageId, status])
+  @@index([plannedPublishAt])
+  @@index([status])
+}
+
+model StatusChange {
+  id         String       @id @default(cuid())
+  videoId    String
+  video      Video        @relation(fields: [videoId], references: [id])
+  fromStatus VideoStatus?
+  toStatus   VideoStatus
+  actorType  ActorType
+  actorId    String?
+  reason     String?
+  createdAt  DateTime     @default(now())
+
+  @@index([videoId, createdAt])
+}
+
+model BeatSheet {
+  id          String   @id @default(cuid())
+  videoId     String
+  video       Video    @relation(fields: [videoId], references: [id])
+  version     Int
+  hook        String?
+  setup       String?
+  struggle    String?
+  turn        String?
+  loopEnding  String?
+  emotionalArc String?
+  spotlightLines Json?  // [{ "text": "...", "lang": "bn" }]
+  soundPlan   String?
+  notes       String?
+  approvedAsScript Boolean @default(false)
+  authorType  ActorType
+  authorId    String?
+  createdAt   DateTime @default(now())
+
+  @@unique([videoId, version])
+}
+
+model SceneSpec {
+  id              String     @id @default(cuid())
+  videoId         String
+  video           Video      @relation(fields: [videoId], references: [id])
+  version         Int
+  content         Json
+  specSha256      String     // hash of canonical JSON
+  schemaVersion   String     @default("1.0")
+  isValid         Boolean
+  validationErrors Json?
+  validationWarnings Json?
+  source          SpecSource
+  repoCommitSha   String?
+  authorType      ActorType
+  authorId        String?
+  createdAt       DateTime   @default(now())
+
+  renderJobs      RenderJob[]
+  renders         Render[]
+
+  @@unique([videoId, version])
+  @@index([specSha256])
+}
+
+// ---------- Rendering ----------
+
+model RenderJob {
+  id             String          @id @default(cuid())
+  videoId        String
+  video          Video           @relation(fields: [videoId], references: [id])
+  specId         String
+  spec           SceneSpec       @relation(fields: [specId], references: [id])
+  status         RenderJobStatus @default(QUEUED)
+  priority       Int             @default(0)
+  targetNode     NodeKind?       // null = laptop preferred
+  nodeId         String?
+  node           RenderNode?     @relation(fields: [nodeId], references: [id])
+  attempts       Int             @default(0)
+  maxAttempts    Int             @default(3)
+  claimedAt      DateTime?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  leaseExpiresAt DateTime?
+  fallbackDispatchedAt DateTime?
+  actionsRunId   String?
+  errorMessage   String?
+  requestedByType ActorType
+  requestedById  String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  renders        Render[]
+  logs           RenderLog[]
+
+  @@index([status, priority])
+  @@index([videoId])
+}
+
+model RenderLog {
+  id        String    @id @default(cuid())
+  jobId     String
+  job       RenderJob @relation(fields: [jobId], references: [id])
+  level     String    // info | warn | error
+  message   String
+  createdAt DateTime  @default(now())
+
+  @@index([jobId, createdAt])
+}
+
+model Render {
+  id             String     @id @default(cuid())
+  videoId        String
+  video          Video      @relation(fields: [videoId], references: [id])
+  specId         String
+  spec           SceneSpec  @relation(fields: [specId], references: [id])
+  jobId          String?
+  job            RenderJob? @relation(fields: [jobId], references: [id])
+  nodeId         String?
+  node           RenderNode? @relation(fields: [nodeId], references: [id])
+  nodeKind       NodeKind
+  storageKey     String     // final.mp4 in object storage
+  coverKey       String?
+  fileName       String
+  fileSizeBytes  BigInt
+  sha256         String     // computed by server from stored bytes
+  reportedSha256 String?    // hash reported by node, must match
+  durationSec    Float?
+  width          Int?
+  height         Int?
+  fps            Float?
+  videoCodec     String?
+  audioCodec     String?
+  hasAudio       Boolean?
+  loudnessLufs   Float?
+  truePeakDb     Float?
+  qcStatus       QcStatus   @default(PENDING)
+  qcReport       Json?
+  duplicateOfId  String?
+  createdAt      DateTime   @default(now())
+
+  approvals      Approval[]
+
+  @@index([videoId, createdAt])
+  @@index([sha256])
+}
+
+// ---------- Review and approval ----------
+
+model Comment {
+  id          String    @id @default(cuid())
+  videoId     String
+  video       Video     @relation(fields: [videoId], references: [id])
+  renderId    String?
+  beatSheetId String?
+  specId      String?
+  parentId    String?
+  parent      Comment?  @relation("Replies", fields: [parentId], references: [id])
+  replies     Comment[] @relation("Replies")
+  authorType  ActorType
+  authorId    String?
+  author      User?     @relation(fields: [authorId], references: [id])
+  body        String
+  timecodeMs  Int?      // timestamp in video
+  blocking    Boolean   @default(false)
+  resolvedAt  DateTime?
+  resolvedById String?
+  createdAt   DateTime  @default(now())
+
+  @@index([videoId, createdAt])
+}
+
+model ReviewChecklist {
+  id        String   @id @default(cuid())
+  videoId   String
+  renderId  String
+  items     Json     // { "style": "pass", "silentStory": "pass", "licenses": "pass", "safeArea": "warn", "loop": "pass", "cover": "pass", "packaging": "na" }
+  firstCheckById String?
+  firstCheckAt   DateTime?
+  updatedAt DateTime @updatedAt
+
+  @@unique([videoId, renderId])
+}
+
+model Approval {
+  id             String         @id @default(cuid())
+  videoId        String
+  video          Video          @relation(fields: [videoId], references: [id])
+  renderId       String
+  render         Render         @relation(fields: [renderId], references: [id])
+  decision       ReviewDecision
+  fileSha256     String         // hash recomputed by server at decision time
+  specSha256     String
+  decidedById    String         // must be a human user
+  note           String?
+  revokedAt      DateTime?
+  revokedById    String?
+  invalidatedAt  DateTime?
+  invalidatedReason String?
+  createdAt      DateTime       @default(now())
+
+  confirmations  PublishConfirmation[]
+
+  @@index([videoId, createdAt])
+  @@index([renderId])
+}
+
+// ---------- Packaging ----------
+
+model Package {
+  id            String          @id @default(cuid())
+  videoId       String
+  video         Video           @relation(fields: [videoId], references: [id])
+  platform      Platform
+  version       Int             @default(1)
+  status        PackagingStatus @default(DRAFT)
+  title         String?
+  caption       String?         // description/caption without hashtags
+  hashtags      String[]
+  tags          String[]        // YouTube tags
+  firstComment  String?
+  coverAssetId  String?
+  coverKey      String?
+  coverAtMs     Int?            // IG thumb_offset alternative
+  options       Json?           // platform-specific: shareToFeed, categoryId, madeForKids, notifySubscribers
+  updatedByType ActorType
+  updatedById   String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([videoId, platform])
+}
+
+model PackageRevision {
+  id        String   @id @default(cuid())
+  packageId String
+  version   Int
+  snapshot  Json
+  actorType ActorType
+  actorId   String?
+  createdAt DateTime @default(now())
+
+  @@unique([packageId, version])
+}
+
+// ---------- Publishing ----------
+
+model PublishConfirmation {
+  id             String    @id @default(cuid())
+  videoId        String
+  approvalId     String
+  approval       Approval  @relation(fields: [approvalId], references: [id])
+  fileSha256     String
+  platforms      Platform[]
+  schedule       Json      // { "YOUTUBE_SHORTS": "2027-01-05T18:00:00Z" | "now" }
+  packagingHashes Json     // hash of each platform package at confirmation time
+  confirmedById  String    // human only
+  confirmedAt    DateTime  @default(now())
+  cancelledAt    DateTime?
+  cancelledById  String?
+  cancelReason   String?
+
+  posts          PlatformPost[]
+
+  @@index([videoId])
+}
+
+model PlatformPost {
+  id               String          @id @default(cuid())
+  videoId          String?
+  video            Video?          @relation(fields: [videoId], references: [id])
+  accountId        String
+  account          PlatformAccount @relation(fields: [accountId], references: [id])
+  platform         Platform
+  confirmationId   String?
+  confirmation     PublishConfirmation? @relation(fields: [confirmationId], references: [id])
+  method           PublishMethod
+  status           PostStatus      @default(NOT_PLANNED)
+  source           PostSource      @default(DASHBOARD_API)
+  scheduledAt      DateTime?
+  publishedAt      DateTime?
+  externalId       String?         // platform media/video id
+  url              String?
+  uploadedFileSha256 String?       // hash verified right before upload
+  platformContainerId String?      // IG container / FB video id during upload
+  attempts         Int             @default(0)
+  lastError        String?
+  lastErrorCode    String?
+  approvalWarning  Boolean         @default(false) // native post linked to unapproved video
+  markedById       String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  metrics          MetricSnapshot[]
+
+  @@unique([platform, externalId])
+  @@index([videoId])
+  @@index([status, scheduledAt])
+}
+
+// ---------- Analytics ----------
+
+model MetricSnapshot {
+  id            String       @id @default(cuid())
+  postId        String
+  post          PlatformPost @relation(fields: [postId], references: [id])
+  capturedAt    DateTime     @default(now())
+  periodStart   DateTime?    // for weekly period metrics
+  periodEnd     DateTime?
+  source        MetricSource
+  views         Int?
+  likes         Int?
+  comments      Int?
+  shares        Int?
+  saves         Int?
+  reach         Int?
+  avgWatchTimeSec Float?
+  followersGained Int?
+  raw           Json?        // raw API response for traceability
+  enteredById   String?      // for MANUAL
+
+  @@index([postId, capturedAt])
+}
+
+model WeeklyReport {
+  id          String   @id @default(cuid())
+  weekStart   DateTime @unique
+  generatedAt DateTime @default(now())
+  summary     Json
+  storageKey  String?
+}
+
+// ---------- Libraries ----------
+
+model License {
+  id                  String      @id @default(cuid())
+  type                LicenseType
+  sourceUrl           String?
+  author              String?
+  attributionRequired Boolean     @default(false)
+  attributionText     String?
+  proofKey            String?
+  notes               String?
+  createdAt           DateTime    @default(now())
+  assets              Asset[]
+  sounds              Sound[]
+}
+
+model Asset {
+  id             String    @id @default(cuid())
+  key            String    @unique // referenced by specs
+  name           String
+  type           AssetType
+  pageId         String?
+  storageKey     String
+  version        Int       @default(1)
+  tags           String[]
+  licenseId      String
+  license        License   @relation(fields: [licenseId], references: [id])
+  deprecatedAt   DateTime?
+  uploadedByType ActorType
+  uploadedById   String?
+  createdAt      DateTime  @default(now())
+
+  @@index([type])
+}
+
+model Sound {
+  id            String    @id @default(cuid())
+  key           String    @unique
+  name          String
+  type          SoundType
+  storageKey    String
+  durationSec   Float?
+  licenseId     String
+  license       License   @relation(fields: [licenseId], references: [id])
+  copyrightRisk Boolean   @default(false)
+  tags          String[]
+  deprecatedAt  DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+// ---------- Connections ----------
+
+model Connection {
+  id            String             @id @default(cuid())
+  provider      ConnectionProvider
+  label         String
+  status        ConnectionStatus   @default(DISCONNECTED)
+  externalUserId String?
+  scopes        String[]
+  config        Json?              // non-secret config, e.g. repo owner/name/branch
+  lastSyncAt    DateTime?
+  lastError     String?
+  connectedById String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  tokens        PlatformToken[]
+  accounts      PlatformAccount[]
+}
+
+model PlatformToken {
+  id               String     @id @default(cuid())
+  connectionId     String
+  connection       Connection @relation(fields: [connectionId], references: [id])
+  kind             String     // user | page | channel | refresh | installation
+  subjectId        String?    // FB page id, YT channel id
+  accessTokenEnc   String     // AES-256-GCM ciphertext (base64: iv|tag|data)
+  refreshTokenEnc  String?
+  expiresAt        DateTime?
+  scopes           String[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([connectionId, kind])
+}
+
+model SyncCursor {
+  id         String   @id @default(cuid())
+  scope      String   @unique // e.g. "github:main", "youtube:UCxxx", "fbpage:123"
+  cursor     String?
+  lastRunAt  DateTime?
+  lastStatus String?
+  lastError  String?
+}
+
+model WebhookDelivery {
+  id          String   @id @default(cuid())
+  provider    String
+  deliveryId  String   @unique
+  event       String
+  receivedAt  DateTime @default(now())
+  processedAt DateTime?
+  status      String
+  error       String?
+}
+
+// ---------- Notifications, audit, settings ----------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  body      String?
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
+}
+
+model NotificationPreference {
+  id       String              @id @default(cuid())
+  userId   String
+  user     User                @relation(fields: [userId], references: [id])
+  event    String
+  channel  NotificationChannel
+  enabled  Boolean             @default(true)
+
+  @@unique([userId, event, channel])
+}
+
+model AuditLog {
+  id         String    @id @default(cuid())
+  actorType  ActorType
+  actorId    String?
+  actorLabel String?
+  action     String    // e.g. "approval.create", "publish.confirm", "post.upload"
+  entityType String
+  entityId   String?
+  pageId     String?
+  summary    String
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  requestId  String?
+  createdAt  DateTime  @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorType, actorId])
+  @@index([createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedById String?
+}
