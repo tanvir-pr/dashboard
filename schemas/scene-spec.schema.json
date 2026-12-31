@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tanvir.local/schemas/scene-spec.schema.json",
+  "title": "Voiceless 2D story scene spec",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "videoId", "page", "version", "fps", "width", "height", "durationSec", "background", "language", "shots", "audio", "cover"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "videoId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{2,63}$" },
+    "page": { "type": "string", "pattern": "^[a-z0-9-]{2,63}$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "fps": { "const": 30 },
+    "width": { "const": 1080 },
+    "height": { "const": 1920 },
+    "durationSec": { "type": "number", "minimum": 3, "maximum": 90 },
+    "background": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$", "default": "#000000" },
+    "language": { "enum": ["bn", "en"] },
+    "shots": { "type": "array", "minItems": 1, "maxItems": 30, "items": { "$ref": "#/$defs/shot" } },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetLufs", "truePeakDb"],
+      "properties": {
+        "targetLufs": { "type": "number", "default": -14 },
+        "truePeakDb": { "type": "number", "maximum": -1 },
+        "musicBed": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["asset"],
+          "properties": {
+            "asset": { "type": "string" },
+            "gainDb": { "type": "number", "default": 0 },
+            "fadeInSec": { "type": "number", "minimum": 0, "default": 0 },
+            "fadeOutSec": { "type": "number", "minimum": 0, "default": 0 }
+          }
+        },
+        "loopCrossfadeMs": { "type": "integer", "minimum": 0, "maximum": 500, "default": 30 }
+      }
+    },
+    "cover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["atSec"],
+      "properties": {
+        "atSec": { "type": "number", "minimum": 0 },
+        "text": { "type": ["string", "null"], "maxLength": 60 }
+      }
+    },
+    "notes": { "type": "string", "maxLength": 2000 }
+  },
+  "$defs": {
+    "beat": { "enum": ["hook", "setup", "struggle", "turn", "resolution", "loop-ending"] },
+    "motion": { "enum": ["idle", "walk-left", "walk-right", "run-right", "reach-up", "reach-out", "bend", "kneel", "sit", "stand-up", "hug", "hold-hands", "wave", "look-up", "look-down", "jump", "fall", "pick-up", "give", "custom"] },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "x", "y"],
+      "properties": {
+        "asset": { "type": "string" },
+        "pose": { "type": "string" },
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "scale": { "type": "number", "minimum": 0.1, "maximum": 3, "default": 1 },
+        "flipX": { "type": "boolean", "default": false },
+        "motion": { "$ref": "#/$defs/motion" },
+        "motionParams": { "type": "object" },
+        "to": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number", "minimum": 0, "maximum": 1 },
+            "y": { "type": "number", "minimum": 0, "maximum": 1 },
+            "scale": { "type": "number" }
+          }
+        },
+        "easing": { "enum": ["linear", "ease-in", "ease-out", "ease-in-out"], "default": "ease-in-out" }
+      }
+    },
+    "prop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "x", "y"],
+      "properties": {
+        "asset": { "type": "string" },
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "scale": { "type": "number", "default": 1 },
+        "accentColor": { "type": ["string", "null"], "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "motion": { "type": "string" }
+      }
+    },
+    "spotlightText": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["text", "lang"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "lang": { "enum": ["bn", "en"] },
+        "kind": { "enum": ["story", "page-name"], "default": "story" },
+        "startOffsetSec": { "type": "number", "minimum": 0, "default": 0 },
+        "durationSec": { "type": "number", "minimum": 1.5 }
+      }
+    },
+    "sfx": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["asset", "atSec"],
+      "properties": {
+        "asset": { "type": "string" },
+        "atSec": { "type": "number", "minimum": 0 },
+        "gainDb": { "type": "number", "default": 0 }
+      }
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "zoomFrom": { "type": "number", "minimum": 1, "maximum": 1.1, "default": 1 },
+        "zoomTo": { "type": "number", "minimum": 1, "maximum": 1.1, "default": 1 }
+      }
+    },
+    "shot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "startSec", "endSec", "beat", "actors"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^s[0-9]+$" },
+        "startSec": { "type": "number", "minimum": 0 },
+        "endSec": { "type": "number", "minimum": 0 },
+        "beat": { "$ref": "#/$defs/beat" },
+        "actors": { "type": "array", "maxItems": 2, "items": { "$ref": "#/$defs/actor" } },
+        "props": { "type": "array", "items": { "$ref": "#/$defs/prop" } },
+        "spotlightText": { "$ref": "#/$defs/spotlightText" },
+        "sfx": { "type": "array", "items": { "$ref": "#/$defs/sfx" } },
+        "camera": { "$ref": "#/$defs/camera" },
+        "transitionIn": { "enum": ["cut", "crossfade"], "default": "cut" }
+      }
+    }
+  }
+}
