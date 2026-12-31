@@ -7,7 +7,7 @@ import {
 } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { getObjectBuffer, putObject } from "@/lib/storage";
+import { getObjectBuffer, putObject, resolveStorageKey } from "@/lib/storage";
 import { sha256Hex } from "@/lib/hash";
 import type { Actor } from "@/lib/authorize";
 import { writeAudit } from "@/lib/audit";
@@ -57,6 +57,13 @@ export async function retryRenderJob(jobId: string, actor: Actor) {
   return queueRenderJob({ actor, videoCode: video!.code, specId: job.specId, priority: job.priority + 1 });
 }
 
+const NODE_COMPLETABLE: RenderJobStatus[] = [
+  RenderJobStatus.CLAIMED,
+  RenderJobStatus.RENDERING,
+  RenderJobStatus.MIXING,
+  RenderJobStatus.UPLOADING,
+];
+
 export async function completeRenderJob(params: {
   jobId: string;
   nodeId: string;
@@ -65,6 +72,8 @@ export async function completeRenderJob(params: {
   reportedSha256: string;
   qc: Record<string, unknown>;
   fileName?: string;
+  /** Internal dashboard manual upload only */
+  trustedInternal?: boolean;
 }) {
   const job = await prisma.renderJob.findUnique({
     where: { id: params.jobId },
@@ -72,7 +81,25 @@ export async function completeRenderJob(params: {
   });
   if (!job) throw new AppError("NOT_FOUND", "Job not found", 404);
 
-  const buf = await getObjectBuffer(params.storageKey);
+  if (!params.trustedInternal) {
+    if (!job.nodeId || job.nodeId !== params.nodeId) {
+      throw new AppError("FORBIDDEN", "Job not assigned to this node", 403);
+    }
+    if (!NODE_COMPLETABLE.includes(job.status)) {
+      throw new AppError("FORBIDDEN", "Job is not in a completable state", 403);
+    }
+  }
+
+  let storageKey: string;
+  let coverKey: string | undefined;
+  try {
+    storageKey = resolveStorageKey(params.storageKey);
+    if (params.coverKey) coverKey = resolveStorageKey(params.coverKey);
+  } catch {
+    throw new AppError("BAD_REQUEST", "Invalid storage key", 400);
+  }
+
+  const buf = await getObjectBuffer(storageKey);
   const fileHash = sha256Hex(buf);
   if (fileHash !== params.reportedSha256) {
     await prisma.renderJob.update({
@@ -90,8 +117,8 @@ export async function completeRenderJob(params: {
         jobId: job.id,
         nodeId: params.nodeId,
         nodeKind: NodeKind.LAPTOP,
-        storageKey: params.storageKey,
-        coverKey: params.coverKey,
+        storageKey,
+        coverKey,
         fileName: params.fileName ?? "final.mp4",
         fileSizeBytes: BigInt(buf.length),
         sha256: fileHash,
@@ -158,5 +185,6 @@ export async function manualUploadRender(params: {
     storageKey: key,
     reportedSha256: hash,
     qc: { durationSec: 5, width: 1080, height: 1920, fps: 30, hasAudio: false },
+    trustedInternal: true,
   });
 }

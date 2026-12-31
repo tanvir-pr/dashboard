@@ -7,7 +7,8 @@ import { queueRenderJob } from "@/server/services/render-service";
 import { transitionVideo } from "@/server/services/video-transition";
 import { getCalendarItems, proposeCalendarMove } from "@/server/services/calendar-service";
 import { findDuplicateWarning } from "./ideas-duplicate";
-import { ActorType, VideoStatus } from "@prisma/client";
+import { requireAgentScope } from "./agent-scopes";
+import { ActorType, VideoStatus, IdeaStatus } from "@prisma/client";
 
 export async function handleAgentRequest(
   actor: Extract<Actor, { type: "AGENT" }>,
@@ -18,12 +19,13 @@ export async function handleAgentRequest(
   const joined = path.join("/");
 
   if (method === "GET" && joined === "pages") {
-    if (!authorize(actor, Action.VIEW)) throw new AppError("FORBIDDEN", "Forbidden", 403);
+    requireAgentScope(actor, "pages:read");
     const pages = await prisma.page.findMany({ where: { status: "ACTIVE" } });
     return { items: pages };
   }
 
   if (method === "GET" && joined.startsWith("calendar")) {
+    requireAgentScope(actor, "calendar:read");
     const url = new URL(req.url);
     const from = new Date(url.searchParams.get("from") ?? Date.now());
     const to = new Date(url.searchParams.get("to") ?? Date.now() + 86400000 * 30);
@@ -31,6 +33,7 @@ export async function handleAgentRequest(
   }
 
   if (method === "POST" && joined === "calendar/proposals") {
+    requireAgentScope(actor, "calendar:propose");
     const body = await req.json();
     const proposal = await proposeCalendarMove({
       agentKeyId: actor.keyId,
@@ -42,6 +45,7 @@ export async function handleAgentRequest(
   }
 
   if (method === "GET" && joined === "ideas") {
+    requireAgentScope(actor, "ideas:read");
     return { items: await prisma.idea.findMany({ take: 200, orderBy: { updatedAt: "desc" } }) };
   }
 
@@ -63,12 +67,24 @@ export async function handleAgentRequest(
   }
 
   if (method === "PATCH" && path[0] === "ideas" && path.length === 2) {
+    if (!authorize(actor, Action.MANAGE_IDEAS)) throw new AppError("FORBIDDEN", "Forbidden", 403);
     const body = await req.json();
-    const idea = await prisma.idea.update({ where: { id: path[1] }, data: body });
+    const data: Record<string, unknown> = {};
+    if (body.title !== undefined) data.title = body.title;
+    if (body.titleBn !== undefined) data.titleBn = body.titleBn;
+    if (body.summary !== undefined) data.summary = body.summary;
+    if (body.status !== undefined) {
+      if (!Object.values(IdeaStatus).includes(body.status)) {
+        throw new AppError("BAD_REQUEST", "Invalid status", 400);
+      }
+      data.status = body.status;
+    }
+    const idea = await prisma.idea.update({ where: { id: path[1] }, data });
     return { idea };
   }
 
   if (method === "GET" && joined === "videos") {
+    requireAgentScope(actor, "videos:read");
     const url = new URL(req.url);
     const status = url.searchParams.get("status");
     const items = await prisma.video.findMany({
@@ -81,6 +97,7 @@ export async function handleAgentRequest(
   }
 
   if (method === "GET" && path[0] === "videos" && path.length === 2) {
+    requireAgentScope(actor, "videos:read");
     const video = await prisma.video.findUnique({
       where: { code: path[1] },
       include: {
@@ -95,21 +112,25 @@ export async function handleAgentRequest(
   }
 
   if (method === "POST" && path[0] === "videos" && path[2] === "beat-sheets") {
+    if (!authorize(actor, Action.WRITE_SPECS)) throw new AppError("FORBIDDEN", "Forbidden", 403);
     const sheet = await createBeatSheet({ actor, videoCode: path[1], body: await req.json() });
     return { beatSheet: sheet };
   }
 
   if (method === "POST" && path[0] === "videos" && path[2] === "specs") {
+    if (!authorize(actor, Action.WRITE_SPECS)) throw new AppError("FORBIDDEN", "Forbidden", 403);
     const body = await req.json();
     return createSpecVersion({ actor, videoCode: path[1], content: body.content });
   }
 
   if (method === "POST" && path[0] === "videos" && path[2] === "status") {
+    requireAgentScope(actor, "status:write");
     const body = await req.json();
     return transitionVideo({ actor, videoCode: path[1], to: body.to, reason: body.reason });
   }
 
   if (method === "POST" && path[0] === "videos" && path[2] === "render-requests") {
+    if (!authorize(actor, Action.REQUEST_RENDER)) throw new AppError("FORBIDDEN", "Forbidden", 403);
     const job = await queueRenderJob({ actor, videoCode: path[1] });
     return { job };
   }
@@ -128,6 +149,7 @@ export async function handleAgentRequest(
   }
 
   if (method === "POST" && path[0] === "videos" && path[2] === "comments") {
+    if (!authorize(actor, Action.COMMENT)) throw new AppError("FORBIDDEN", "Forbidden", 403);
     const body = await req.json();
     const video = await prisma.video.findUnique({ where: { code: path[1] } });
     if (!video) throw new AppError("NOT_FOUND", "Not found", 404);
@@ -144,6 +166,7 @@ export async function handleAgentRequest(
   }
 
   if (method === "GET" && (joined === "assets" || joined === "sounds")) {
+    requireAgentScope(actor, "videos:read");
     if (joined === "assets") return { items: await prisma.asset.findMany({ take: 500 }) };
     return { items: await prisma.sound.findMany({ include: { license: true }, take: 500 }) };
   }
@@ -183,6 +206,7 @@ export async function handleAgentRequest(
   }
 
   if (method === "GET" && joined === "changes") {
+    requireAgentScope(actor, "videos:read");
     const url = new URL(req.url);
     const since = new Date(url.searchParams.get("since") ?? Date.now() - 86400000);
     const changes = await prisma.statusChange.findMany({
@@ -194,6 +218,7 @@ export async function handleAgentRequest(
   }
 
   if (method === "GET" && joined.startsWith("analytics/weekly")) {
+    requireAgentScope(actor, "analytics:read");
     return { summary: null, message: "No data synced yet" };
   }
 
