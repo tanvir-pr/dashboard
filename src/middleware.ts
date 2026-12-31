@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { routing } from "./i18n/routing";
+import { getIdentity } from "../cursor/identity";
 
 const intl = createMiddleware(routing);
 
@@ -38,9 +39,24 @@ export async function middleware(req: NextRequest) {
   if (isProtected) {
     const token = await getToken({ req, secret: process.env.AUTH_SECRET });
     if (!token) {
-      const login = new URL(`/${locale}/login`, req.url);
-      login.searchParams.set("callbackUrl", path);
-      return NextResponse.redirect(login);
+      const identity = await getIdentity(req);
+      const hasCursorPerson =
+        Boolean(process.env.CURSOR_APP_ID) &&
+        identity.verified &&
+        identity.kind === "person" &&
+        Boolean(identity.email);
+      if (!hasCursorPerson) {
+        const login = new URL(`/${locale}/login`, req.url);
+        login.searchParams.set("callbackUrl", path);
+        return NextResponse.redirect(login);
+      }
+    }
+  }
+
+  if (sub.startsWith("/login") && process.env.CURSOR_APP_ID) {
+    const identity = await getIdentity(req);
+    if (identity.verified && identity.kind === "person" && identity.email) {
+      return NextResponse.redirect(new URL(`/${locale}/overview`, req.url));
     }
   }
   return res;
