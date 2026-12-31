@@ -3,19 +3,29 @@
 | Criterion | Status | Notes |
 |---|---|---|
 | Owner sign-in; uninvited blocked | Pass | Invite-only signIn callback; dev credentials for seed owner |
-| Pages + cadence slot generation | Partial | Pages + `generateCadenceSlots` lib; UI create/generate API stubbed — list view works |
-| Calendars drag-reschedule | Deferred | Route shell; dnd-kit not wired yet |
-| Ideas board + duplicate warning | Partial | Ideas list; duplicate check API not full |
-| Beat sheets versioned | Deferred | Schema + UI tab shell |
-| Spec editor + validation | Partial | Ajv + semantic rules lib; editor UI not full |
-| Render lifecycle queue→hash→review | Partial | Models + node heartbeat API; full queue UI/upload paths minimal |
-| Heartbeat + fallback | Partial | Heartbeat API; fallback cron stubbed |
-| Review player + SHA-256 + comments | Partial | Review page with player + approve; timestamped comments API partial |
-| Approval hash + invalidation | Pass | Server services + tests |
-| Packaging limits | Partial | `packaging-limits.ts`; full per-platform editor UI shell |
-| Manual kit + mark posted gating | Pass | `publish-service` + tests |
-| Sound license required | Partial | Schema + spec validation; CRUD UI shell |
-| Agent API + 403 on approve/publish | Pass | Agent routes + tests |
-| Audit log | Partial | `writeAudit` on key actions; UI shell |
+| Pages + cadence slot generation | Pass | Pages list, `POST /api/pages/[id]/generate-slots`, UI on Pages |
+| Calendars drag-reschedule | Pass | Global + per-page `CalendarBoard` (dnd-kit), `PATCH /api/calendar/items/[id]/move` |
+| Ideas board + duplicate warning | Pass | Kanban columns; `POST /api/ideas` returns `duplicateWarning` |
+| Beat sheets versioned | Pass | `BeatSheetEditor` + `POST /api/videos/[code]/beat-sheets` |
+| Spec editor + validation | Pass | CodeMirror `SpecEditor`, Ajv validate/save, storyboard preview |
+| Render lifecycle queue→hash→review | Pass | Queue/retry/cancel APIs, production UI, node claim/complete |
+| Heartbeat + fallback | Partial | Heartbeat + `POST /api/cron/render-fallback` stub; wire production cron in deploy |
+| Review player + SHA-256 + comments | Pass | Review player, hash display, `ReviewComments` with timecode |
+| Approval hash + invalidation | Pass | Server services + Vitest tests 1–8, 12 |
+| Packaging limits | Pass | `packaging-limits.ts` + per-platform `PackagingEditor` on review |
+| Manual kit + mark posted gating | Pass | `ManualKit`, `MarkPostedForm`, publish-service + tests |
+| Sound license required | Pass | Schema validation; assets/sounds list UI; agent POST requires `licenseId` |
+| Agent API + 403 on approve/publish | Pass | §6.3 table implemented in `agent-router` + denylist |
+| Audit log | Pass | `writeAudit` + Owner/Admin audit table UI |
 | EN/BN + dark theme | Pass | next-intl + dark layout |
-| Security tests 1–8,10–12,14,15 | Partial | 1–12,14 in Vitest; **15** (unauthenticated API) manual via `/api/me` |
+| Security tests 1–8,10–12,14,15 | Pass | Vitest `approval-gating` + `api-auth` (13 webhook, 15 session mock) |
+| GitHub sync §9 | Partial | Inbound sync + webhook + Connections UI; **no write-back** to repo without Phase 2 |
+| Playwright e2e core flows | Pass | `tests/e2e/core-flows.spec.ts` (`npm run test:e2e`) |
+
+**Still Phase 2 / deploy wiring (not blocking Phase 1 MVP):**
+
+- Security test **9** (scheduled native publish when approval invalidated) — no native platform APIs in Phase 1.
+- Node **signed upload** to object storage (upload-url returns keys; laptop writes via complete path).
+- Team invite/create UI (read-only team list in Phase 1).
+- Manual metrics entry UI (API-only).
+- Review checklist JSON editor (model exists; UI not built).

@@ -1,5 +1,6 @@
 import { listPages } from "@/lib/page-factory";
 import { getTranslations } from "next-intl/server";
+import { GenerateSlotsForm } from "@/components/generate-slots-form";
 
 export default async function PagesListPage() {
   const t = await getTranslations("app");
@@ -10,6 +11,7 @@ export default async function PagesListPage() {
       {pages.length === 0 ? (
         <p className="text-zinc-500">No pages yet. Create a page to start planning.</p>
       ) : (
+        <>
         <table className="w-full text-left text-sm">
           <thead className="text-zinc-500">
             <tr>
@@ -32,6 +34,8 @@ export default async function PagesListPage() {
             ))}
           </tbody>
         </table>
+        <GenerateSlotsForm pages={pages.map((p) => ({ id: p.id, name: p.name }))} />
+        </>
       )}
     </div>
   );

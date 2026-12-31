@@ -20,7 +20,11 @@ export default async function ReviewQueuePage({ params }: { params: Promise<{ lo
                 {v.page.name} — {v.title}
               </span>
               <Link href={`/${locale}/review/${v.code}`} className="text-sky-400">
-                Open
+                Review
+              </Link>
+              {" · "}
+              <Link href={`/${locale}/videos/${v.code}`} className="text-zinc-400">
+                Production
               </Link>
             </li>
           ))}

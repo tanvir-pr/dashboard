@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { signedUrl } from "@/lib/storage";
 import { notFound } from "next/navigation";
 import { ReviewActions } from "@/components/review-actions";
+import { PackagingEditor } from "@/components/packaging-editor";
+import { ReviewComments } from "@/components/review-comments";
 
 export default async function ReviewDetailPage({ params }: { params: Promise<{ locale: string; code: string }> }) {
   const { code } = await params;
@@ -11,6 +13,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ l
       page: true,
       renders: { orderBy: { createdAt: "desc" }, take: 1 },
       approvals: { orderBy: { createdAt: "desc" }, take: 5 },
+      packages: true,
     },
   });
   if (!video) notFound();
@@ -42,6 +45,16 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ l
           </p>
         </div>
         <ReviewActions videoCode={video.code} renderId={render.id} sha256={render.sha256} />
+        <ReviewComments videoCode={video.code} />
+        <PackagingEditor
+          videoCode={video.code}
+          initial={Object.fromEntries(
+            video.packages.map((p) => [
+              p.platform,
+              { title: p.title ?? undefined, caption: p.caption ?? undefined, hashtags: p.hashtags, status: p.status },
+            ]),
+          )}
+        />
         <div>
           <p className="mb-1 font-medium">Approval history</p>
           <ul className="text-xs text-zinc-400">
