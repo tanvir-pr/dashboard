@@ -1,6 +1,11 @@
-import { execSync } from "node:child_process";
+import { ensureDatabase } from "../src/lib/ensure-database";
 
-if (process.env.DATABASE_URL) {
-  execSync("npx prisma db push --skip-generate", { stdio: "inherit" });
-  execSync("npx tsx prisma/seed-minimal.ts", { stdio: "inherit" });
+const isCli = process.argv[1]?.replace(/\\/g, "/").endsWith("/scripts/ensure-db.ts");
+if (isCli) {
+  ensureDatabase()
+    .then(() => process.exit(0))
+    .catch((error) => {
+      console.error(error);
+      process.exit(1);
+    });
 }
